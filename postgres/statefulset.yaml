@@ -54,8 +54,6 @@ spec:
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000
-            supplementalGroups:
-              - 999
           volumeMounts:
             - name: postgres-logs
               mountPath: /var/log/postgresql
