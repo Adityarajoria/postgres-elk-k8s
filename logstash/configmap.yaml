@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: logstash-config
+  namespace: postgres-elk
+data:
+  logstash.conf: |
+    input {
+      file {
+        path => "/var/log/postgresql/*.log"
+        start_position => "beginning"
+        sincedb_path => "/dev/null"
+        codec => "plain"
+      }
+    }
+
+    filter {
+      mutate {
+        add_field => {
+          "application" => "postgresql"
+        }
+      }
+    }
+
+    output {
+      elasticsearch {
+        hosts => ["http://elasticsearch-service:9200"]
+        index => "postgresql-logs-%{+YYYY.MM.dd}"
+      }
+      stdout {
+        codec => rubydebug
+      }
+    }
