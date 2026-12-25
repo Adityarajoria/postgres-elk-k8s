@@ -1,247 +1,288 @@
-# postgres-elk-k8s
-# PostgreSQL ELK Stack on Kubernetes with Jenkins CI/CD
+# E-Commerce Database Monitoring & Analytics Platform
 
-## 1. Project Overview
+A real-world DevOps project that integrates **PostgreSQL, Logstash, Elasticsearch, Kibana, Kubernetes, and Jenkins** to build an automated database monitoring and analytics platform.
 
-This project deploys PostgreSQL 17 on Kubernetes and integrates the ELK Stack (Elasticsearch, Logstash, and Kibana) for centralized PostgreSQL log collection, processing, storage, and visualization.
+The project collects PostgreSQL logs and e-commerce database records, processes them through Logstash, indexes the data in Elasticsearch, and visualizes insights through Kibana dashboards. The application stack is deployed on Kubernetes, with Jenkins planned for CI/CD automation.
 
-Jenkins is used to automate the Kubernetes deployment process through a CI/CD pipeline.
+---
 
-### Objectives
-
-- Deploy PostgreSQL 17 on Kubernetes.
-- Store PostgreSQL data using Persistent Volumes.
-- Collect PostgreSQL logs using Logstash.
-- Store and index logs in Elasticsearch.
-- Visualize PostgreSQL logs using Kibana.
-- Automate deployment using Jenkins CI/CD.
-- Manage database credentials securely using Kubernetes Secrets.
-
-## 2. Technologies Used
-
-| Technology | Purpose |
-|---|---|
-| Ubuntu 24.04 | Host operating system |
-| Kubernetes | Container orchestration |
-| Minikube | Local Kubernetes cluster |
-| PostgreSQL 17 | Relational database |
-| Elasticsearch 8.17.0 | Log storage and indexing |
-| Logstash 8.17.0 | Log collection and processing |
-| Kibana 8.17.0 | Log visualization |
-| Jenkins | CI/CD automation |
-| Docker | Container runtime |
-| YAML | Kubernetes configuration |
-
-## 3. Project Architecture
+## Architecture
 
 ```text
-                 Developer
-                     |
-                     v
-                  GitHub
-                     |
-                     v
-                  Jenkins
-                     |
-              CI/CD Pipeline
-                     |
-             Validate YAML Files
-                     |
-              Manual Approval
-                     |
-                     v
-              Kubernetes Cluster
-                     |
-       +-------------+-------------+
-       |             |             |
-       v             v             v
-   PostgreSQL   Elasticsearch    Kibana
-       |             ^             |
-       |             |             |
-       v             |             |
-    Logstash --------+             |
-       |                           |
-       +---- Logs indexed ---------+
-                                   |
-                                   v
-                             Kibana Dashboard
+              E-Commerce Database
+                    |
+                    v
+               PostgreSQL
+              (Kubernetes)
+                    |
+           +--------+--------+
+           |                 |
+           v                 v
+     PostgreSQL Logs    JDBC Input
+           |                 |
+           +--------+--------+
+                    |
+                    v
+                 Logstash
+              (Data Processing)
+                    |
+                    v
+              Elasticsearch
+               (Data Storage)
+                    |
+                    v
+                  Kibana
+             (Visualization)
+                    |
+                    v
+          E-Commerce Analytics
+                Dashboard
+
+
+             Jenkins CI/CD
+                    |
+                    v
+          GitHub Repository
+                    |
+                    v
+        YAML Validation & Deployment
+                    |
+                    v
+               Kubernetes
 ```
 
-### Log Flow
+## Technologies Used
 
-1. PostgreSQL generates database logs.
-2. Logstash runs as a sidecar container alongside PostgreSQL.
-3. Both containers share a volume containing PostgreSQL log files.
-4. Logstash reads and processes the logs.
-5. Logstash sends logs to Elasticsearch.
-6. Kibana connects to Elasticsearch to visualize the logs.
+| Technology           | Purpose                                    |
+| -------------------- | ------------------------------------------ |
+| Ubuntu 24.04         | Host operating system                      |
+| Kubernetes           | Container orchestration                    |
+| Minikube             | Local Kubernetes cluster                   |
+| PostgreSQL 17        | Relational database                        |
+| Logstash 8.17.0      | Data collection and processing             |
+| Elasticsearch 8.17.0 | Search and data indexing                   |
+| Kibana 8.17.0        | Data visualization                         |
+| Docker               | Container image management                 |
+| Jenkins              | CI/CD automation                           |
+| Git & GitHub         | Version control and source code management |
 
-## 4. Project Directory Structure
+## Project Features
+
+- PostgreSQL deployed using Kubernetes StatefulSet.
+- Persistent storage using Kubernetes PersistentVolumeClaims.
+- PostgreSQL database containing e-commerce sample data.
+- Logstash collects PostgreSQL logs.
+- Logstash JDBC input extracts records from PostgreSQL.
+- Custom Logstash Docker image with PostgreSQL JDBC driver.
+- Elasticsearch stores processed database records.
+- Kibana provides interactive analytics dashboards.
+- Kubernetes Services enable communication between components.
+- Jenkins integration for YAML validation and deployment automation.
+- GitHub repository for project version control.
+
+## E-Commerce Database
+
+The PostgreSQL database is named `elkdb`.
+
+It contains the following tables:
+
+| Table       | Description                    |
+| ----------- | ------------------------------ |
+| customers   | Customer information           |
+| products    | Product details                |
+| orders      | Customer orders                |
+| order_items | Individual items in orders     |
+| payments    | Payment information and status |
+
+Sample data includes 10 customers, 10 products, 10 orders, 19 order items, and 10 payment records.
+
+## Data Pipeline
+
+### 1. PostgreSQL
+
+PostgreSQL stores the e-commerce application data and generates database logs.
+
+### 2. Logstash
+
+Logstash uses two inputs:
+
+- File input: Reads PostgreSQL log files.
+- JDBC input: Fetches e-commerce records using SQL queries.
+
+The JDBC pipeline joins `orders`, `customers`, and `payments` tables.
+
+### 3. Elasticsearch
+
+Logstash sends processed data to Elasticsearch.
+
+The main indexes include:
+
+- `ecommerce-orders`
+- `postgresql-logs-*`
+
+### 4. Kibana
+
+Kibana uses Elasticsearch indexes to create visualizations and dashboards.
+
+The E-Commerce Analytics Dashboard includes:
+
+- Payment Status Distribution
+- Revenue by City
+- Orders by Status
+- Revenue Over Time
+- Revenue by Payment Method
+
+## Kubernetes Deployment
+
+The project uses the `postgres-elk` namespace.
+
+Main Kubernetes resources:
+
+| Component        | Kubernetes Resource         |
+| ---------------- | --------------------------- |
+| PostgreSQL       | StatefulSet                 |
+| Elasticsearch    | StatefulSet                 |
+| Logstash         | Container in PostgreSQL Pod |
+| Kibana           | Deployment                  |
+| PostgreSQL       | Service                     |
+| Elasticsearch    | Service                     |
+| Kibana           | NodePort Service            |
+| Database storage | PVC                         |
+
+### Repository Structure
 
 ```text
 postgres-elk/
 │
 ├── elasticsearch/
 │   ├── configmap.yaml
-│   ├── pvc.yaml
-│   ├── headless-service.yaml
-│   ├── statefulset.yaml
-│   └── service.yaml
-│
-├── postgres/
-│   ├── configmap.yaml
-│   ├── pvc.yaml
-│   ├── statefulset.yaml
-│   └── service.yaml
-│
-├── logstash/
-│   └── configmap.yaml
+│   ├── service.yaml
+│   └── statefulset.yaml
 │
 ├── kibana/
 │   ├── deployment.yaml
 │   └── service.yaml
+│
+├── logstash/
+│   ├── configmap.yaml
+│   └── Dockerfile
+│
+├── postgres/
+│   ├── configmap.yaml
+│   ├── pvc.yaml
+│   ├── service.yaml
+│   └── statefulset.yaml
 │
 ├── Jenkinsfile
 ├── .gitignore
 └── README.md
 ```
 
-**Note:** The PostgreSQL Secret manifest is intentionally excluded from GitHub to protect database credentials.
+## Prerequisites
 
-## 5. Kubernetes Cluster Setup
+Before deploying the project, make sure you have:
 
-Start the Minikube cluster:
+- Ubuntu 24.04 or compatible Linux system
+- Docker installed
+- Minikube installed
+- kubectl installed
+- Jenkins installed and running
+- Git installed
+- Sufficient CPU, RAM, and disk space
+
+## Installation and Setup
+
+### Step 1: Clone Repository
 
 ```bash
-minikube start --cpus=4 --memory=8192 --nodes=3
+git clone https://github.com/Adityarajoria/postgres-elk-k8s.git
+
+cd postgres-elk-k8s
 ```
 
-Verify the cluster:
+### Step 2: Start Minikube
 
 ```bash
-kubectl get nodes -o wide
+minikube start
 ```
 
-Create the project namespace:
+Verify cluster:
+
+```bash
+kubectl get nodes
+```
+
+### Step 3: Create Namespace
 
 ```bash
 kubectl create namespace postgres-elk
 ```
 
-If the namespace already exists, this command may report that it already exists.
+### Step 4: Create PostgreSQL Secret
 
-Configure the Elasticsearch host kernel requirement:
-
-```bash
-sudo sysctl -w vm.max_map_count=1048576
-```
-
-## 6. Configure PostgreSQL Credentials
-
-PostgreSQL credentials are stored in a Kubernetes Secret.
-
-Create the Secret without storing the password in Git:
+Create the database Secret locally. Replace the placeholders with your own credentials.
 
 ```bash
-read -s -p "Enter PostgreSQL password: " DB_PASSWORD
-echo
-
 kubectl create secret generic postgres-secret \
-  -n postgres-elk \
-  --from-literal=POSTGRES_USER=admin \
-  --from-literal=POSTGRES_PASSWORD="$DB_PASSWORD" \
-  --from-literal=POSTGRES_DB=elkdb
-
-unset DB_PASSWORD
+  --namespace postgres-elk \
+  --from-literal=POSTGRES_USER='<your-username>' \
+  --from-literal=POSTGRES_PASSWORD='<your-password>' \
+  --from-literal=POSTGRES_DB='elkdb'
 ```
 
-Verify the Secret:
+**Security:** Never commit database passwords or `postgres/secret.yaml` to GitHub.
+
+### Step 5: Build Custom Logstash Image
+
+The custom image includes the PostgreSQL JDBC driver.
 
 ```bash
-kubectl get secret -n postgres-elk
+eval $(minikube docker-env)
+
+docker build -t postgres-elk-logstash:8.17.0 ./logstash
 ```
 
-Never commit passwords, private keys, or Kubernetes credentials to GitHub.
-
-## 7. Deploy Elasticsearch
-
-Apply Elasticsearch configuration:
+### Step 6: Deploy Elasticsearch
 
 ```bash
-kubectl apply -f elasticsearch/configmap.yaml
-kubectl apply -f elasticsearch/pvc.yaml
-kubectl apply -f elasticsearch/headless-service.yaml
-kubectl apply -f elasticsearch/service.yaml
-kubectl apply -f elasticsearch/statefulset.yaml
+kubectl apply -f elasticsearch/ -n postgres-elk
 ```
 
-Verify:
+### Step 7: Deploy Logstash Configuration
 
 ```bash
-kubectl get pods -n postgres-elk
-kubectl get pvc -n postgres-elk
-kubectl get svc -n postgres-elk
+kubectl apply -f logstash/ -n postgres-elk
 ```
 
-## 8. Deploy Logstash Configuration
-
-Apply the Logstash ConfigMap:
+### Step 8: Deploy PostgreSQL
 
 ```bash
-kubectl apply -f logstash/configmap.yaml
+kubectl apply -f postgres/ -n postgres-elk
 ```
 
-Logstash runs as a sidecar container inside the PostgreSQL StatefulSet.
-
-## 9. Deploy PostgreSQL
-
-Apply PostgreSQL configuration:
+### Step 9: Deploy Kibana
 
 ```bash
-kubectl apply -f postgres/configmap.yaml
-kubectl apply -f postgres/pvc.yaml
-kubectl apply -f postgres/service.yaml
-kubectl apply -f postgres/statefulset.yaml
+kubectl apply -f kibana/ -n postgres-elk
 ```
 
-Verify PostgreSQL:
+### Step 10: Verify Deployment
 
 ```bash
 kubectl get pods -n postgres-elk
-kubectl get statefulsets -n postgres-elk
-kubectl get pvc -n postgres-elk
-```
 
-The PostgreSQL pod contains two containers:
-
-- PostgreSQL database container.
-- Logstash log collection container.
-
-## 10. Deploy Kibana
-
-Apply Kibana resources:
-
-```bash
-kubectl apply -f kibana/deployment.yaml
-kubectl apply -f kibana/service.yaml
-```
-
-Verify:
-
-```bash
-kubectl get pods -n postgres-elk
 kubectl get services -n postgres-elk
+
+kubectl get statefulsets -n postgres-elk
+
+kubectl get deployments -n postgres-elk
+
+kubectl get pvc -n postgres-elk
 ```
 
-## 11. Access Kibana
+Wait until the required pods are ready before proceeding.
 
-Kibana is exposed through a NodePort Service.
-
-Configured NodePort:
-
-```text
-30601
-```
+## Access Kibana
 
 Get the Minikube IP:
 
@@ -249,135 +290,87 @@ Get the Minikube IP:
 minikube ip
 ```
 
-Open the following URL in your browser:
+Open Kibana in your browser:
 
 ```text
-http://MINIKUBE-IP:30601
+http://<MINIKUBE-IP>:30601
 ```
 
-Replace `MINIKUBE-IP` with the IP returned by Minikube.
+Create a Kibana Data View:
 
-## 12. Jenkins CI/CD Pipeline
+```text
+Index Pattern: ecommerce-orders
+Timestamp Field: order_date
+```
 
-The project includes a Jenkinsfile that defines the deployment pipeline.
+Open **Analytics → Discover** to inspect indexed records.
 
-### Pipeline Stages
+## Verify Elasticsearch Data
 
-**Stage 1: Checkout**
-
-- Clone the GitHub repository.
-- Retrieve the latest project files.
-
-**Stage 2: Validate Kubernetes YAML**
-
-- Find Kubernetes YAML files.
-- Validate the manifests using kubectl dry-run commands.
-
-**Stage 3: Approval for Deployment**
-
-- Wait for manual approval before deploying resources.
-
-**Stage 4: Deploy to Kubernetes**
-
-- Deploy Elasticsearch.
-- Deploy Logstash configuration.
-- Deploy PostgreSQL.
-- Deploy Kibana.
-
-**Stage 5: Verify Deployment**
-
-- Check Kubernetes pods.
-- Check Services.
-- Check StatefulSets.
-- Check Deployments.
-- Check Persistent Volume Claims.
-
-### Jenkins Configuration
-
-1. Install and configure Jenkins.
-2. Configure Git access to the repository.
-3. Ensure Jenkins has access to the Kubernetes cluster.
-4. Configure the Jenkins job as **Pipeline script from SCM**.
-5. Select Git as the source control system.
-6. Add the repository URL:
-
-   `https://github.com/Adityarajoria/postgres-elk-k8s`
-
-7. Select the `main` branch.
-8. Set the script path to `Jenkinsfile`.
-9. Save and run the pipeline.
-
-**Important:** Before running the deployment stage, configure secure Kubernetes Secret creation through Jenkins Credentials. The current Jenkinsfile must also be updated to create the Secret before deploying PostgreSQL.
-
-## 13. Useful Kubernetes Commands
-
-Check all project resources:
+Check Elasticsearch indexes:
 
 ```bash
-kubectl get all -n postgres-elk
+kubectl exec -n postgres-elk elasticsearch-0 -- \
+  curl -s http://localhost:9200/_cat/indices?v
 ```
 
-Check pods:
+Check e-commerce records:
 
 ```bash
-kubectl get pods -n postgres-elk -o wide
+kubectl exec -n postgres-elk elasticsearch-0 -- \
+  curl -s http://localhost:9200/ecommerce-orders/_count?pretty
 ```
 
-Check pod logs:
+Check Logstash logs:
 
 ```bash
-kubectl logs -n postgres-elk POD_NAME
+kubectl logs -n postgres-elk postgres-0 -c logstash
 ```
 
-For the PostgreSQL container:
+## Jenkins CI/CD
 
-```bash
-kubectl logs -n postgres-elk POD_NAME -c postgres
-```
+Jenkins is integrated with the GitHub repository to automate the Kubernetes deployment workflow.
 
-For the Logstash container:
+Planned pipeline stages:
 
-```bash
-kubectl logs -n postgres-elk POD_NAME -c logstash
-```
+1. **Checkout:** Clone source code from GitHub.
+2. **Validate Kubernetes YAML:** Validate Kubernetes manifests.
+3. **Approval for Deployment:** Wait for manual approval.
+4. **Deploy to Kubernetes:** Apply Kubernetes manifests.
+5. **Verify Deployment:** Check pods, services, StatefulSets, Deployments, and PVCs.
 
-Check Persistent Volume Claims:
+Jenkins requires access to the Kubernetes cluster through a properly configured kubeconfig.
 
-```bash
-kubectl get pvc -n postgres-elk
-```
 
-Describe a pod:
+## Learning Outcomes
 
-```bash
-kubectl describe pod POD_NAME -n postgres-elk
-```
+Through this project, I gained hands-on experience with:
 
-## 14. Security Considerations
+- Deploying stateful applications on Kubernetes.
+- Managing persistent storage using PVCs.
+- Configuring PostgreSQL and database connectivity.
+- Building custom Docker images.
+- Integrating Logstash JDBC input with PostgreSQL.
+- Indexing and searching data using Elasticsearch.
+- Building analytics dashboards in Kibana.
+- Managing Kubernetes YAML manifests.
+- Integrating GitHub with Jenkins for CI/CD workflows.
 
-- PostgreSQL credentials are stored in Kubernetes Secrets.
-- Secret manifests containing actual passwords are excluded from Git.
-- `.gitignore` protects the local PostgreSQL Secret file.
-- Jenkins should use secure credentials rather than hardcoded passwords.
-- Kubernetes access should be granted using appropriate RBAC permissions.
-- Never publish kubeconfig files or private SSH keys.
+## Future Improvements
 
-## 15. Future Improvements
+- Add automated testing to the Jenkins pipeline.
+- Improve secret management using Jenkins Credentials or Kubernetes Secrets.
+- Configure Elasticsearch security and authentication.
+- Add monitoring and alerting.
+- Improve pipeline rollback and deployment strategies.
 
-- Configure authentication and TLS for Elasticsearch.
-- Configure resource limits and requests for all containers.
-- Implement monitoring using Prometheus and Grafana.
-- Configure automated backups for PostgreSQL.
-- Add Jenkins credential management for automated Secret creation.
-- Implement automated testing and deployment rollback.
-- Configure Kibana dashboards for PostgreSQL performance monitoring.
+## Author
 
-## 16. GitHub Repository
+**Aditya Rajoria**
 
-**Repository:** https://github.com/Adityarajoria/postgres-elk-k8s
+GitHub: [Adityarajoria](https://github.com/Adityarajoria)
+
+Project Repository: [postgres-elk-k8s](https://github.com/Adityarajoria/postgres-elk-k8s)
 
 ---
 
-**Project:** PostgreSQL ELK Stack on Kubernetes with Jenkins CI/CD
-
-**Purpose:** Centralized PostgreSQL log management, visualization, and automated Kubernetes deployment.
